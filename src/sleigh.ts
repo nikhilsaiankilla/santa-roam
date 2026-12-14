@@ -1,11 +1,11 @@
 import {santa,type painter} from './art'
 const deer=['..........d..d..','.........dd.dd..','..........dd....','.......dd.ddkk..','........kdddwdk.','........kdddkddr','........kdddddk.','..d.....kddkkk..','..kddddddddk....','..kdddgdddgk....','..kdddddddk.....','...ksssss k.....'.replace(' ','s')]
 const sled=['gg..............','krk...........gg','krrkkkkkkkk..kak','kraaaaaaaakkkrk.','krrrrrrrrrrrrk..','.kggggggggggk...','..kkdkkkkdkk..g.','....d....d...gg.','..gggggggggggg..']
-export function sleigh(draw:ReturnType<typeof painter>,interval:number,scale:number){
+export function sleigh(draw:ReturnType<typeof painter>,interval:number,scale:number,laugh:()=>void){
  let clock=0,u=1,count=0,next=0
  return (dt:number,W:number,H:number,light:boolean,drop:(x:number,y:number)=>void)=>{
  if(!interval)return
- if((clock+=dt)>=interval&&u>=1){clock=0;u=0;count=1+Math.floor(Math.random()*3);next=1}
+ if((clock+=dt)>=interval&&u>=1){laugh();clock=0;u=0;count=1+Math.floor(Math.random()*3);next=1}
  if(u>=1)return
  u+=dt/Math.min(7,Math.max(2,interval*.8))
  const s=Math.max(1,Math.min(scale,Math.floor(W/75)))

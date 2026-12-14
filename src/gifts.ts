@@ -1,7 +1,7 @@
 import type {Edge} from './platforms'
 import type {painter} from './art'
 const box=['..kk..kk..','.kggkkggk.','.kkggggkk.','kkkkkkkkkk','kaaaaggaak','krrrgggrrk','kkkkggkkkk','.krrggrrk.','.krrggrrk.','.kkkkkkkk.']
-export function presents(shadow:ShadowRoot,draw:ReturnType<typeof painter>,ctx:CanvasRenderingContext2D,scale:number,max:number,frequency:number,open:(x:number,y:number)=>void){
+export function presents(shadow:ShadowRoot,draw:ReturnType<typeof painter>,ctx:CanvasRenderingContext2D,scale:number,max:number,frequency:number,open:(x:number,y:number)=>void,laugh:()=>void){
  const s=Math.max(1,Math.round(scale*.8)),size=10*s
  type Gift={edge:Edge,x:number,y:number,v:number,age:number,button:HTMLElement}
  const gifts=new Set<Gift>()
@@ -23,7 +23,7 @@ export function presents(shadow:ShadowRoot,draw:ReturnType<typeof painter>,ctx:C
  for(let i=0;i<26;i++)particles.push({x:g.x+size/2,y:g.y,v:Math.random()*320-160,w:-Math.random()*320,t:.8,color:['#f64247','#ffbe29','#13b78a','#75adff'][i%4]})
  open(g.x,g.y)
  }
- gifts.add(g);shadow.append(button)
+ gifts.add(g);shadow.append(button);laugh()
  }
  function update(dt:number,edges:Edge[],light:boolean){
  if(frequency&&(clock+=dt)>=frequency){clock=0;drop(edges)}

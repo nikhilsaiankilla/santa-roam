@@ -1,5 +1,7 @@
 import {painter,santa} from './art'
 import {presents} from './gifts'
+import {voice} from './sound'
+const key='santa-roam:closed'
 import {sleigh} from './sleigh'
 import {platforms,type Edge} from './platforms'
 const options={...(document.currentScript as HTMLScriptElement)?.dataset}
@@ -26,6 +28,8 @@ function mount(o:Record<string,string|undefined>){
  const scale=Math.round(number(o.size,4,1,12)),S=16*scale,speed=number(o.speed,1,.1,5)
  let W=0,H=0,x=0,y=0,dir=o.start==='right'||(o.start!=='left'&&Math.random()<.5)?-1:1
  let state='walk',timer=3,time=0,quiet=0,raf=0,prev=0,bad=0,light=false
+ const sound=voice(o.sound==='on',signal)
+ let audible=o.sound==='on'
  const popup=document.createElement('div')
  popup.style.cssText='position:absolute;pointer-events:auto;z-index:2;background:#fffbed;color:#302231;border:3px solid;padding:12px;box-shadow:3px 3px #302231;font:bold 14px/1.4 monospace;max-width:min(220px,75vw);overflow-wrap:anywhere;max-height:60vh;overflow:auto'
  let hideTimer=0
@@ -37,13 +41,16 @@ function mount(o:Record<string,string|undefined>){
  const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener';a.textContent='Open gift ↗';popup.append(document.createElement('br'),a)
  }
  }catch{}
+ show(gx,gy)
+ }
+ function show(gx:number,gy:number){
  shadow.append(popup)
  popup.style.left=clamp(gx,4,W-popup.offsetWidth-6)+'px'
  popup.style.top=clamp(gy-popup.offsetHeight-8,4,H-popup.offsetHeight-6)+'px'
  clearTimeout(hideTimer);hideTimer=window.setTimeout(()=>popup.remove(),8000)
  }
- const gifts=presents(shadow,draw,ctx,scale,Math.floor(number(o.maxGifts,3,0,30)),number(o.giftFrequency,12,0,86400),openGift)
- const fly=sleigh(draw,number(o.sleighInterval,60,0,86400),scale)
+ const gifts=presents(shadow,draw,ctx,scale,Math.floor(number(o.maxGifts,3,0,30)),number(o.giftFrequency,12,0,86400),openGift,sound.laugh)
+ const fly=sleigh(draw,number(o.sleighInterval,60,0,86400),scale,sound.laugh)
  const scan=platforms(root,signal)
  let edges:Edge[]=[],floor:Edge|undefined
  let flight:{fromX:number,fromY:number,to?:Edge,end:number,t:number,duration:number}|undefined
@@ -84,11 +91,22 @@ function mount(o:Record<string,string|undefined>){
  x=clamp(x,0,W-S);y=floor||flight?Math.min(y,H):H
  }
  resize();x=dir===1?0:Math.max(0,W-S)
- function wave(){state='wave';timer=1.3}
+ function wave(){state='wave';timer=1.3;sound.laugh()}
  function wake(){quiet=0;if(state==='sleep')wave()}
  window.addEventListener('pointermove',wake,{signal,passive:true})
  window.addEventListener('resize',resize,{signal})
- hit.onclick=()=>{quiet=0;wave()}
+ hit.onclick=()=>{
+ quiet=0;wave()
+ popup.textContent='Ho ho ho! '
+ const mute=document.createElement('button'),close=document.createElement('button')
+ for(const b of [mute,close]){b.tabIndex=-1;b.style.cssText='font:12px monospace;cursor:pointer;margin:2px;padding:4px;background:white;border:1px solid'}
+ mute.textContent=audible?'Mute':'Unmute'
+ mute.onclick=e=>{audible=sound.toggle(e);mute.textContent=audible?'Mute':'Unmute'}
+ close.textContent='Close'
+ close.onclick=()=>{try{localStorage.setItem(key,'1')}catch{}stop()}
+ popup.append(mute,close)
+ show(motion.matches?W-S:x,motion.matches?H-S:y-S)
+ }
  function step(dt:number){
  time+=dt;quiet+=dt;timer-=dt
  const map=scan(time,W,H)
@@ -178,6 +196,6 @@ function mount(o:Record<string,string|undefined>){
  resume()
  return stop
 }
-function boot(){if(!document.getElementById('santa-roam'))mount(options)}
+function boot(){try{if(localStorage.getItem(key))return}catch{}if(!document.getElementById('santa-roam'))mount(options)}
 if(document.body)boot()
 else document.addEventListener('DOMContentLoaded',boot,{once:true})
