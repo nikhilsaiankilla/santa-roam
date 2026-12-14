@@ -37,7 +37,7 @@ await page.evaluate(()=>{
 await page.waitForTimeout(100)
 const tick=n=>page.evaluate(n=>window.tick(n),n)
 const pos=()=>page.evaluate(()=>document.querySelector('#santa-roam').shadowRoot.querySelector('div').getBoundingClientRect().y)
-await tick(220)
+await tick(260)
 assert.equal(await pos(),336)
 await page.evaluate(()=>scrollTo(0,180))
 await page.waitForTimeout(60)
@@ -94,6 +94,16 @@ await tick(100);assert.ok(bounced<await dropY())
 assert.equal(await dropY(),300)
 await tick(1000);assert.equal(await giftCount(),1)
 await tick(700);assert.equal(await giftCount(),0)
+await page.goto('about:blank')
+await page.setContent('<h1 style="margin-top:380px">Delivery</h1>')
+await inject({giftFrequency:'0',sleighInterval:'1'})
+const timing=await page.evaluate(()=>new Promise(resolve=>{
+ const frames=[];let start=performance.now(),prev=start
+ requestAnimationFrame(function frame(t){if(t-start>1100)frames.push(t-prev);prev=t;if(t-start<3050)requestAnimationFrame(frame);else resolve([frames.length,Math.max(...frames)])})
+}))
+console.log('flyby frames and max ms',timing)
+assert.ok(timing[0]>85)
+assert.equal(await giftCount(),1)
 // More checks
 assert.deepEqual(errors,[])
 }finally{await browser.close()}

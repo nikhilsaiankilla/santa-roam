@@ -1,5 +1,6 @@
 import {painter,santa} from './art'
 import {presents} from './gifts'
+import {sleigh} from './sleigh'
 import {platforms,type Edge} from './platforms'
 const options={...(document.currentScript as HTMLScriptElement)?.dataset}
 const clamp=(v:number,l:number,h:number)=>Math.max(l,Math.min(h,v))
@@ -42,6 +43,7 @@ function mount(o:Record<string,string|undefined>){
  clearTimeout(hideTimer);hideTimer=window.setTimeout(()=>popup.remove(),8000)
  }
  const gifts=presents(shadow,draw,ctx,scale,Math.floor(number(o.maxGifts,3,0,30)),number(o.giftFrequency,12,0,86400),openGift)
+ const fly=sleigh(draw,number(o.sleighInterval,60,0,86400),scale)
  const scan=platforms(root,signal)
  let edges:Edge[]=[],floor:Edge|undefined
  let flight:{fromX:number,fromY:number,to?:Edge,end:number,t:number,duration:number}|undefined
@@ -166,6 +168,7 @@ function mount(o:Record<string,string|undefined>){
  if(bad>=3){if(light){stop();return}light=true;bad=0}
  if(!motion.matches)step(Math.min(delta,.08))
  render(Math.min(delta,.08))
+ if(!motion.matches)fly(Math.min(delta,.08),W,H,light,(x,y)=>gifts.drop(edges,x,y))
  if(!motion.matches)raf=requestAnimationFrame(loop)
  }
  function resume(){cancelAnimationFrame(raf);prev=0;if(!document.hidden)raf=requestAnimationFrame(loop)}
