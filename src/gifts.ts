@@ -1,0 +1,49 @@
+import type {Edge} from './platforms'
+import type {painter} from './art'
+const box=['..kk..kk..','.kggkkggk.','.kkggggkk.','kkkkkkkkkk','kaaaaggaak','krrrgggrrk','kkkkggkkkk','.krrggrrk.','.krrggrrk.','.kkkkkkkk.']
+export function presents(shadow:ShadowRoot,draw:ReturnType<typeof painter>,ctx:CanvasRenderingContext2D,scale:number,max:number,frequency:number,open:(x:number,y:number)=>void){
+ const s=Math.max(1,Math.round(scale*.8)),size=10*s
+ type Gift={edge:Edge,x:number,y:number,v:number,age:number,button:HTMLElement}
+ const gifts=new Set<Gift>()
+ let particles:{x:number,y:number,v:number,w:number,t:number,color:string}[]=[]
+ let clock=0
+ function remove(g:Gift){g.button.remove();gifts.delete(g)}
+ function drop(edges:Edge[],origin?:number,height=0){
+ if(gifts.size>=max)return
+ const free=edges.filter(e=>e.top>height+size&&![...gifts].some(g=>g.edge.el===e.el))
+ const hooks=free.filter(e=>e.el.hasAttribute('data-santa-gift'))
+ const list=hooks.length?hooks:free
+ const e=origin===undefined?list[Math.floor(Math.random()*list.length)]:list.sort((a,b)=>Math.abs(a.left+a.right-2*origin)-Math.abs(b.left+b.right-2*origin))[0]
+ if(!e)return
+ const button=document.createElement('div')
+ button.style.cssText='position:absolute;top:0;left:0;cursor:pointer;pointer-events:auto;width:'+size+'px;height:'+size+'px'
+ const g={edge:e,x:origin??(e.left+e.right-size)/2,y:height-size,v:0,age:0,button}
+ button.onclick=()=>{
+ remove(g)
+ for(let i=0;i<26;i++)particles.push({x:g.x+size/2,y:g.y,v:Math.random()*320-160,w:-Math.random()*320,t:.8,color:['#f64247','#ffbe29','#13b78a','#75adff'][i%4]})
+ open(g.x,g.y)
+ }
+ gifts.add(g);shadow.append(button)
+ }
+ function update(dt:number,edges:Edge[],light:boolean){
+ if(frequency&&(clock+=dt)>=frequency){clock=0;drop(edges)}
+ for(const g of gifts){
+ const e=edges.find(r=>r.el===g.edge.el)
+ if(!e||(g.age+=dt)>=30){remove(g);continue}
+ g.edge=e
+ const end=e.top-size,target=(e.left+e.right-size)/2
+ g.x+=(target-g.x)*Math.min(1,dt*6)
+ g.y+=(g.v+=980*dt)*dt
+ if(g.y>=end){g.y=end;g.v=g.v>70?-.39*g.v:0;g.x=target}
+ g.button.style.transform='translate('+g.x+'px,'+g.y+'px)'
+ ctx.globalAlpha=Math.min(1,30-g.age)
+ draw(g.v<0?['.kk....kk.','.kggkkggk.',...box.slice(2)]:box,g.x,g.y,s)
+ ctx.globalAlpha=1
+ }
+ particles=light?[]:particles.filter(p=>{
+ p.x+=p.v*dt;p.y+=(p.w+=640*dt)*dt;ctx.fillStyle=p.color;ctx.fillRect(Math.round(p.x),Math.round(p.y),s,s*2)
+ return (p.t-=dt)>0
+ })
+ }
+ return {drop,update,clear(){gifts.forEach(remove);particles=[]}}
+}

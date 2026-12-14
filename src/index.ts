@@ -1,4 +1,5 @@
 import {painter,santa} from './art'
+import {presents} from './gifts'
 import {platforms,type Edge} from './platforms'
 const options={...(document.currentScript as HTMLScriptElement)?.dataset}
 const clamp=(v:number,l:number,h:number)=>Math.max(l,Math.min(h,v))
@@ -24,6 +25,23 @@ function mount(o:Record<string,string|undefined>){
  const scale=Math.round(number(o.size,4,1,12)),S=16*scale,speed=number(o.speed,1,.1,5)
  let W=0,H=0,x=0,y=0,dir=o.start==='right'||(o.start!=='left'&&Math.random()<.5)?-1:1
  let state='walk',timer=3,time=0,quiet=0,raf=0,prev=0,bad=0,light=false
+ const popup=document.createElement('div')
+ popup.style.cssText='position:absolute;pointer-events:auto;z-index:2;background:#fffbed;color:#302231;border:3px solid;padding:12px;box-shadow:3px 3px #302231;font:bold 14px/1.4 monospace;max-width:min(220px,75vw);overflow-wrap:anywhere;max-height:60vh;overflow:auto'
+ let hideTimer=0
+ function openGift(gx:number,gy:number){
+ popup.textContent=o.giftMessage||'Happy holidays!'
+ if(o.giftLink)try{
+ const url=new URL(o.giftLink,location.href)
+ if(['https:','http:'].includes(url.protocol)){
+ const a=document.createElement('a');a.href=url.href;a.target='_blank';a.rel='noopener';a.textContent='Open gift ↗';popup.append(document.createElement('br'),a)
+ }
+ }catch{}
+ shadow.append(popup)
+ popup.style.left=clamp(gx,4,W-popup.offsetWidth-6)+'px'
+ popup.style.top=clamp(gy-popup.offsetHeight-8,4,H-popup.offsetHeight-6)+'px'
+ clearTimeout(hideTimer);hideTimer=window.setTimeout(()=>popup.remove(),8000)
+ }
+ const gifts=presents(shadow,draw,ctx,scale,Math.floor(number(o.maxGifts,3,0,30)),number(o.giftFrequency,12,0,86400),openGift)
  const scan=platforms(root,signal)
  let edges:Edge[]=[],floor:Edge|undefined
  let flight:{fromX:number,fromY:number,to?:Edge,end:number,t:number,duration:number}|undefined
@@ -113,9 +131,10 @@ function mount(o:Record<string,string|undefined>){
  if(x<=lo||x>=hi){dir=x<=lo?1:-1;x=clamp(x,lo,hi)}
  }
  }
- function render(){
+ function render(dt:number){
  ctx!.clearRect(0,0,W,H)
  const still=motion.matches
+ if(still)gifts.clear();else gifts.update(dt,edges,light)
  const px=still?Math.max(0,W-S):Math.round(x),py=still?H-S:Math.round(y-S)
  const phase=still?0:Math.floor(time*(state==='sleep'?1:state==='idle'?2:7))%2
  const walk=state==='walk',sleep=state==='sleep'
@@ -140,13 +159,13 @@ function mount(o:Record<string,string|undefined>){
  if(sleep&&!still)draw(['ggg','..g','.g.','g..','ggg'],px+S/2,py-7*scale-phase*scale,scale)
  hit.style.width=Math.max(0,right-left)+'px';hit.style.height=Math.max(0,bottom-top)+'px';hit.style.transform='translate('+left+'px,'+top+'px)'
  }
- function stop(){cancelAnimationFrame(raf);abort.abort();root.remove()}
+ function stop(){clearTimeout(hideTimer);cancelAnimationFrame(raf);abort.abort();root.remove()}
  function loop(now:number){
  const delta=prev?(now-prev)/1000:0;prev=now
  bad=delta>.045?bad+Math.min(delta,.25):Math.max(0,bad-delta*2)
  if(bad>=3){if(light){stop();return}light=true;bad=0}
  if(!motion.matches)step(Math.min(delta,.08))
- render()
+ render(Math.min(delta,.08))
  if(!motion.matches)raf=requestAnimationFrame(loop)
  }
  function resume(){cancelAnimationFrame(raf);prev=0;if(!document.hidden)raf=requestAnimationFrame(loop)}
