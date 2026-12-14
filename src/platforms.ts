@@ -5,7 +5,11 @@ export type Edge = {
   top: number;
   bottom: number;
 };
-export function platforms(root: HTMLElement, signal: AbortSignal) {
+export function platforms(
+  root: HTMLElement,
+  signal: AbortSignal,
+  paragraphs: DOMRect[],
+) {
   const visible = new Map<Element, Edge>();
   let dirty = true,
     next = 0;
@@ -52,6 +56,7 @@ export function platforms(root: HTMLElement, signal: AbortSignal) {
       dirty = false;
       next = time + 0.18;
       seen.clear();
+      paragraphs.length = 0;
       cursor = document.createTreeWalker(
         document.body,
         NodeFilter.SHOW_ELEMENT,
@@ -79,13 +84,16 @@ export function platforms(root: HTMLElement, signal: AbortSignal) {
           }
           const r = el.getBoundingClientRect();
           if (
-            r.top < 0 ||
+            r.bottom <= 0 ||
             r.top >= H ||
             r.right <= 0 ||
             r.left >= W ||
             !r.height ||
             !r.width
           )
+            continue;
+          if (el.matches("p") && r.bottom > 0) paragraphs.push(r);
+          if (r.top < 0 || el.closest("p,label,input,select,textarea"))
             continue;
           const explicit = el.matches(
             "[data-santa-land],[data-santa-gift],[data-santa-chimney],[data-santa-hide],h1,h2,h3,h4,h5,h6,nav,button,img,[role=navigation],[role=button]",

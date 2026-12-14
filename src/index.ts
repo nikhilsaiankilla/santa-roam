@@ -34,7 +34,7 @@ function mount(o: Record<string, string | undefined>) {
     signal = abort.signal;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   const scale = Math.round(number(o.size, 4, 1, 12)),
-    S = 16 * scale,
+    S = 24 * scale,
     speed = number(o.speed, 1, 0.1, 5);
   let W = 0,
     H = 0,
@@ -100,7 +100,16 @@ function mount(o: Record<string, string | undefined>) {
     sound.laugh,
   );
   let riding = false;
-  const scan = platforms(root, signal);
+  const paragraphs: DOMRect[] = [];
+  const scan = platforms(root, signal, paragraphs);
+  function clearAbove(left: number, right: number, top: number) {
+    return !paragraphs.some(
+      (p) =>
+        p.top < top && p.bottom > top - S && p.left < right && p.right > left,
+    );
+  }
+  let velocity = 0,
+    land = 0;
   let edges: Edge[] = [],
     floor: Edge | undefined;
   let flight:
@@ -242,7 +251,10 @@ function mount(o: Record<string, string | undefined>) {
     timer -= dt;
     const map = scan(time, W, H);
     edges = [...map.values()].filter(
-      (r) => r.top >= S && r.right - r.left >= S,
+      (r) =>
+        r.top >= S &&
+        r.right - r.left >= S &&
+        clearAbove(r.left, r.right, r.top),
     );
     function moved(r: Edge) {
       const now = map.get(r.el);
@@ -254,6 +266,7 @@ function mount(o: Record<string, string | undefined>) {
         !r.el.isConnected
       );
     }
+    land = Math.max(0, land - dt);
     puff = Math.max(0, puff - dt);
     if (trick && !flight) {
       const a = trick,
@@ -308,6 +321,7 @@ function mount(o: Record<string, string | undefined>) {
         : f.fromY + (H - f.fromY) * u * u;
       if (u === 1) {
         floor = f.to;
+        land = 0.25;
         flight = undefined;
         timer = rand(1, 3);
         state = "walk";
@@ -326,7 +340,8 @@ function mount(o: Record<string, string | undefined>) {
       }
     }
     if (state === "walk") {
-      x += dir * 72 * speed * dt;
+      velocity += (dir * 72 * speed - velocity) * Math.min(1, dt * 13);
+      x += velocity * dt;
       const lo = floor?.left ?? 0,
         hi = (floor?.right ?? W) - S;
       if (x <= lo || x >= hi) {
@@ -353,10 +368,14 @@ function mount(o: Record<string, string | undefined>) {
     }
     const px = still ? Math.max(0, W - S) : Math.round(x),
       py = still ? H - S : Math.round(y - S);
+    if (!still && !flight && !trick && !clearAbove(px, px + S, y)) {
+      hit.hidden = true;
+      return;
+    }
     const phase = still
       ? 0
-      : Math.floor(time * (state === "sleep" ? 1 : state === "idle" ? 2 : 7)) %
-        2;
+      : Math.floor(time * (state === "sleep" ? 1 : state === "idle" ? 2 : 9)) %
+        4;
     const walk = state === "walk",
       sleep = state === "sleep";
     const mask = !still && trick && !flight ? trick : undefined;
@@ -365,6 +384,38 @@ function mount(o: Record<string, string | undefined>) {
       right = px + S,
       bottom = py + S;
     ctx!.save();
+    if (!still && !mask) {
+      const progress = flight ? flight.t / flight.duration : 0;
+      const lift = Math.sin(Math.PI * progress);
+      const base = flight
+        ? flight.fromY + ((flight.to?.top ?? H) - flight.fromY) * progress
+        : y;
+      ctx!.fillStyle = "rgba(21,33,60,.14)";
+      ctx!.beginPath();
+      ctx!.ellipse(
+        px + S / 2,
+        base - 2,
+        S * (0.34 - 0.15 * lift),
+        scale,
+        0,
+        0,
+        Math.PI * 2,
+      );
+      ctx!.fill();
+      const stretch = 0.11 * lift - 0.16 * Math.sin(land * 4 * Math.PI);
+      ctx!.translate(px + S / 2, y);
+      ctx!.scale(1 - stretch, 1 + stretch);
+      ctx!.translate(-px - S / 2, -y);
+      if (land && !light)
+        for (const sign of [-1, 1])
+          for (let i = 0; i < 3; i++)
+            draw(
+              [".bb.", "bwwb"],
+              px + S / 2 + sign * (0.6 - land + i * 0.05) * S,
+              y - scale * (2 + i),
+              Math.ceil(land * scale),
+            );
+    }
     if (mask) {
       const r = mask.edge.el.getBoundingClientRect();
       if (mask.kind === "peek" && mask.t > 0.5 && mask.side) {
@@ -383,16 +434,16 @@ function mount(o: Record<string, string | undefined>) {
     draw(
       santa(walk || state === "wave" ? phase : 0, state === "wave", sleep),
       px,
-      py + (walk ? 0 : phase * scale),
+      py + (walk ? 0 : (phase % 2) * scale),
       scale,
       mask?.side === 1 || (!mask && (still || dir < 0)),
     );
     if (mask?.kind === "peek" && mask.t > 0.5)
-      for (const i of [2, 11])
+      for (const i of [4, 16])
         draw(
           [".kk.", "krrk", "kwwk", ".kk."],
           px + i * scale,
-          py + 7 * scale,
+          py + 12 * scale,
           scale,
         );
     ctx!.restore();

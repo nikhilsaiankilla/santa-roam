@@ -24,7 +24,7 @@ Use a classic script so the widget can read its own attributes. Include it once.
 
 | Script attribute | Default | Meaning |
 | --- | --- | --- |
-| `data-size` | 4 | Integer pixel scale from 1 to 12. Santa is 64 CSS pixels tall at 4. |
+| `data-size` | 4 | Integer pixel scale from 1 to 12. Santa is 96 CSS pixels tall at 4. |
 | `data-speed` | 1 | Walking speed multiplier from 0.1 to 5 |
 | `data-start` | random | left, right or random |
 | `data-sound` | off | on or off. Laughter requires user interaction. |

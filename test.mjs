@@ -61,7 +61,7 @@ try {
   assert.ok((await actor.boundingBox()).x > a.x + 40);
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.waitForTimeout(80);
-  assert.equal((await actor.boundingBox()).x, 836);
+  assert.equal((await actor.boundingBox()).x, 804);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.evaluate(() => {
     window.shifts = 0;
@@ -97,16 +97,16 @@ try {
           .shadowRoot.querySelector("div")
           .getBoundingClientRect().y,
     );
-  for (let i = 0; i < 70 && (await pos()) !== 336; i++) await tick(5);
-  assert.equal(await pos(), 336);
+  for (let i = 0; i < 70 && (await pos()) !== 304; i++) await tick(5);
+  assert.equal(await pos(), 304);
   await page.evaluate(() => scrollTo(0, 180));
   await page.waitForTimeout(60);
   await tick(85);
-  assert.equal(await pos(), 576);
+  assert.equal(await pos(), 544);
   await page.setViewportSize({ width: 720, height: 550 });
   await page.waitForTimeout(50);
   await tick(2);
-  assert.equal(await pos(), 486);
+  assert.equal(await pos(), 454);
   assert.equal(await page.evaluate(() => window.shifts), 0);
   await page.evaluate(() => {
     const card = document.querySelector("article");
@@ -134,7 +134,7 @@ try {
     throw Error("No matching pose");
   }
   const peek = (b) =>
-    (b.height > 41 && b.height < 46) || (b.width > 40 && b.width < 43);
+    (b.height > 63 && b.height < 67) || (b.width > 60 && b.width < 64);
   const first = await until(peek);
   await page.evaluate(() => scrollBy(0, 20));
   await tick(5);
@@ -152,7 +152,7 @@ try {
   await tick(230);
   await until((b) => b.height === 0);
   await tick(60);
-  assert.equal((await bounds()).height, 64);
+  assert.equal((await bounds()).height, 96);
   const giftCount = () =>
     page.evaluate(
       () =>
@@ -206,9 +206,16 @@ try {
           .getBoundingClientRect().bottom,
     );
   assert.ok((await dropY()) < 300);
-  const heights=[]
-  for(let i=0;i<50;i++){await tick(3);heights.push(await dropY())}
-  assert.ok(heights.some((y,i)=>i>0&&heights[i-1]>y&&heights[i-1]>=299))
+  const heights = [];
+  for (let i = 0; i < 50; i++) {
+    await tick(3);
+    heights.push(await dropY());
+  }
+  assert.ok(
+    heights.some(
+      (y, i) => i > 0 && heights[i - 1] > y && heights[i - 1] >= 299,
+    ),
+  );
   assert.equal(await dropY(), 300);
   await tick(1000);
   assert.equal(await giftCount(), 1);

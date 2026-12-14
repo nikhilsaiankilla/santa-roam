@@ -63,7 +63,7 @@ try {
     await page.waitForTimeout(300);
     assert.equal(
       (await page.locator("#santa-roam div").first().boundingBox()).width,
-      48,
+      72,
     );
     await page.evaluate(() => scrollBy(0, 150));
     await page.waitForTimeout(300);

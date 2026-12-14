@@ -31,7 +31,7 @@ try {
     await page.waitForTimeout(100);
     assert.equal(
       (await page.locator("#santa-roam div").first().boundingBox()).width,
-      80,
+      120,
     );
     await page.locator("[name=sound]").check();
     await page.locator("[name=sleighInterval]").uncheck();

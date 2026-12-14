@@ -1,5 +1,5 @@
 import type { Edge } from "./platforms";
-import type { painter } from "./art";
+import { sprite, type painter } from "./art";
 export const box = [
   "..kk..kk..",
   ".kggkkggk.",
@@ -12,6 +12,20 @@ export const box = [
   ".krrggrrk.",
   ".kkkkkkkk.",
 ];
+export const parcels = [
+  box,
+  [".kk....kk.", ".kggkkggk.", ...box.slice(2)],
+  ["...kkkk...", "..kggggk..", ...box.slice(2)],
+].map(sprite);
+export function giftEdges(edges: Edge[]) {
+  return edges.filter(
+    (e) =>
+      e.right - e.left >= 80 &&
+      !e.el.closest(
+        "p,label,span,input,select,textarea,button,[role=button],[contenteditable=true]",
+      ),
+  );
+}
 export function presents(
   shadow: ShadowRoot,
   draw: ReturnType<typeof painter>,
@@ -22,8 +36,8 @@ export function presents(
   open: (x: number, y: number) => void,
   laugh: () => void,
 ) {
-  const s = Math.max(1, Math.round(scale * 0.8)),
-    size = 10 * s;
+  const s = Math.max(1, Math.round(scale * 0.4)),
+    size = 24 * s;
   type Gift = {
     edge: Edge;
     x: number;
@@ -48,13 +62,16 @@ export function presents(
   }
   function drop(edges: Edge[], origin?: number, height = 0, toss = false) {
     if (gifts.size >= max) return;
-    const free = edges.filter(
+    const free = giftEdges(edges).filter(
       (e) =>
         (toss || e.top > height + size) &&
         ![...gifts].some((g) => g.edge.el === e.el),
     );
     const hooks = free.filter((e) => e.el.hasAttribute("data-santa-gift"));
-    const list = hooks.length ? hooks : free;
+    const cards = free.filter((e) =>
+      e.el.matches("article,section,h1,h2,h3,h4,h5,h6,[data-santa-hide],.card"),
+    );
+    const list = hooks.length ? hooks : cards.length ? cards : free;
     const e =
       origin === undefined
         ? list[Math.floor(Math.random() * list.length)]
@@ -124,12 +141,7 @@ export function presents(
       }
       g.button.style.transform = "translate(" + g.x + "px," + g.y + "px)";
       ctx.globalAlpha = Math.min(1, 30 - g.age);
-      draw(
-        g.v < 0 ? [".kk....kk.", ".kggkkggk.", ...box.slice(2)] : box,
-        g.x,
-        g.y,
-        s,
-      );
+      draw(parcels[g.v < 0 ? 1 : g.v > 80 ? 2 : 0], g.x, g.y, s);
       ctx.globalAlpha = 1;
     }
     particles = light
