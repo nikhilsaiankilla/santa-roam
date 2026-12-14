@@ -95,10 +95,11 @@ Use Node 24 and a local Google Chrome installation for browser checks.
 | --- | --- |
 | `node --run dev` | Build the widget and serve the Vite demo. Rebuild after editing the widget. |
 | `node --run demo` | Build the static demo in demo/dist |
-| `node --run build` | Bundle one minified IIFE with esbuild and enforce the 25,000-byte gzip limit |
+| `node --run build` | Bundle one minified IIFE with esbuild and enforce the 35,000-byte gzip limit |
 | `node --run typecheck` and `node --run lint` | Check TypeScript and ESLint |
 | `node --run test` | Run animation, interaction, storage and safety checks |
 | `node --run test:hosts` | Build the Next.js fixture and test five layouts plus a blank page |
+| `node --run test:showcase` | Check cue timing and gifts at phone and desktop widths |
 | `node --run test:demo` | Check mobile and desktop controls and run Lighthouse |
 
 

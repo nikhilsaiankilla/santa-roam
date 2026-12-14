@@ -307,7 +307,69 @@ try {
   assert.equal(await page.locator("#santa-roam").count(), 1);
   await page.evaluate(() => window.tick(33, 100));
   assert.equal(await page.locator("#santa-roam").count(), 0);
-  // More checks
+  await page.goto("about:blank");
+  await page.setContent(
+    '<article data-santa-hide data-santa-chimney style="margin-top:260px;height:150px"></article><article data-santa-hide data-santa-gift style="height:90px"></article><button data-santa-gift>Invalid</button>',
+  );
+  await page.evaluate(() => {
+    window.requestAnimationFrame = (f) => {
+      window.frame = f;
+      return 1;
+    };
+    window.t = 0;
+    window.tick = (n) => {
+      while (n--) window.frame((window.t += 1000 / 60));
+    };
+  });
+  await inject({ snow: "on", sleighInterval: "0", giftFrequency: "0" });
+  await tick(4);
+  for (const name of [
+    "wave",
+    "hop",
+    "peek",
+    "chimney",
+    "giftRun",
+    "slip",
+    "snowball",
+    "nice",
+    "cocoa",
+    "angel",
+    "snowman",
+    "rudolph",
+    "elf",
+    "dizzy",
+    "holiday",
+    "chased",
+    "golden",
+    "sleigh",
+  ]) {
+    assert.equal(
+      await page.evaluate((n) => SantaRoam.trigger(n), name),
+      true,
+      name,
+    );
+    await tick(name === "golden" ? 95 : name === "sleigh" ? 165 : 290);
+    const hidden = await page.evaluate(
+      () =>
+        document.querySelector("#santa-roam").shadowRoot.querySelector("div")
+          .hidden,
+    );
+    assert.equal(hidden, name === "sleigh", name);
+    if (name === "golden")
+      assert.ok(await page.locator("#santa-roam [data-golden]").count());
+    assert.equal(await page.locator("#santa-roam").count(), 1);
+  }
+  await tick(230);
+  await page.evaluate(() => {
+    const actor = document
+      .querySelector("#santa-roam")
+      .shadowRoot.querySelector("div");
+    for (let i = 0; i < 5; i++) actor.click();
+  });
+  await tick(168);
+  assert.ok((await bounds()).y < 0);
+  await tick(90);
+  assert.ok((await bounds()).y >= 0);
   assert.deepEqual(errors, []);
 } finally {
   await browser.close();
