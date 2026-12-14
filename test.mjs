@@ -48,6 +48,30 @@ await page.waitForTimeout(50)
 await tick(2)
 assert.equal(await pos(),486)
 assert.equal(await page.evaluate(()=>window.shifts),0)
+await page.evaluate(()=>{
+ const card=document.querySelector('article');card.dataset.santaHide=''
+ card.style.width='250px'
+ const other=card.cloneNode();other.style.left='370px';document.body.append(other)
+})
+await page.waitForTimeout(40)
+const bounds=()=>page.evaluate(()=>document.querySelector('#santa-roam').shadowRoot.querySelector('div').getBoundingClientRect().toJSON())
+async function until(predicate){for(let n=0;n<110;n++){await tick(8);const b=await bounds();if(predicate(b))return b}throw Error('No matching pose')}
+const peek=b=>b.height>41&&b.height<46||b.width>40&&b.width<43
+const first=await until(peek)
+await page.evaluate(()=>scrollBy(0,20))
+await tick(5)
+assert.equal((await bounds()).bottom,200)
+await page.mouse.move(12,15)
+await tick(210)
+await page.evaluate(()=>Math.random=()=>.55)
+await until(b=>peek(b)&&Math.abs(b.x-first.x)>150)
+await page.evaluate(()=>{document.querySelector('article').dataset.santaChimney='';Math.random=()=>.72})
+await page.waitForTimeout(30)
+await page.mouse.move(13,15)
+await tick(230)
+await until(b=>b.height===0)
+await tick(60)
+assert.equal((await bounds()).height,64)
 // More checks
 assert.deepEqual(errors,[])
 }finally{await browser.close()}

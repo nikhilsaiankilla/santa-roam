@@ -33,6 +33,29 @@ function mount(o:Record<string,string|undefined>){
  flight={fromX:x,fromY:y,to,end,t:0,duration:clamp(Math.hypot(end-x,y-(to?.top??H))/540,.4,1.2)}
  floor=undefined
  }
+ let last='',previousCard:Element|undefined
+ let trick:{kind:string,edge:Edge,side:number,t:number}|undefined
+ let puff=0
+ function choose(){
+ const targets=edges.filter(r=>r.el!==floor?.el)
+ const near=targets.filter(r=>Math.hypot(r.top-y,clamp(x,r.left,r.right-S)-x)<350)
+ const cards=edges.filter(r=>r.el.hasAttribute('data-santa-hide'))
+ const chimneys=edges.filter(r=>r.el.hasAttribute('data-santa-chimney'))
+ const choices=[...(targets.length?Array(4).fill('jump'):[]),...(cards.length?Array(4).fill('peek'):[]),...(chimneys.length?['chimney','chimney']:[]),floor?'fall':'idle','wave'].filter(k=>k!==last)
+ last=pick(choices)
+ if(last==='jump')jump(pick(near.length?near:targets))
+ else if(last==='fall')jump()
+ else if(last==='wave')wave()
+ else if(last==='idle'){state='idle';timer=rand(.5,1.8)}
+ else {
+ const edge=last==='chimney'?pick(chimneys):pick(cards.length>1?cards.filter(c=>c.el!==previousCard):cards)
+ if(last==='peek')previousCard=edge.el
+ const side=pick([0,...(edge.left>S&&edge.bottom-edge.top>S?[1]:[]),...(edge.right<W-S&&edge.bottom-edge.top>S?[2]:[])])
+ trick={kind:last,edge,side,t:0}
+ jump(edge)
+ flight!.end=(edge.left+edge.right-S)/2
+ }
+ }
  function resize(){
  W=root.clientWidth;H=root.clientHeight
  const d=Math.min(devicePixelRatio||1,Math.sqrt(12000000/(W*H||1)))
@@ -51,7 +74,27 @@ function mount(o:Record<string,string|undefined>){
  const map=scan(time,W,H)
  edges=[...map.values()].filter(r=>r.top>=S&&r.right-r.left>=S)
  function moved(r:Edge){const now=map.get(r.el);return !now||now.top!==r.top||now.left!==r.left||now.right!==r.right||!r.el.isConnected}
- if(floor&&moved(floor)||flight?.to&&moved(flight.to))jump()
+ puff=Math.max(0,puff-dt)
+ if(trick&&!flight){
+ const a=trick,r=a.edge.el.getBoundingClientRect()
+ if(!map.has(a.edge.el)||r.bottom<0||r.top>H||!a.edge.el.isConnected){trick=undefined;jump();return}
+ const t=a.t+=dt,peek=a.kind==='peek'
+ x=clamp((r.left+r.right-S)/2,0,W-S);y=r.top+S*Math.min(1,t*2)
+ if(peek&&t>.5){
+ const amount=clamp(Math.min((t-.5)*3,(3.9-t)*3),0,1)
+ if(a.side){x=a.side===1?r.left-S*.65*amount:r.right-S+S*.65*amount;y=r.top+S}
+ else y-=S*.68*amount
+ }
+ if(t>(peek?4:1.3)){
+ const others=edges.filter(e=>e.el!==a.edge.el)
+ floor=peek?map.get(a.edge.el):pick(others)
+ x=floor?(floor.left+floor.right-S)/2:clamp(x,0,W-S);y=floor?.top??H
+ if(!peek)puff=.5
+ trick=undefined;timer=2
+ }
+ return
+ }
+ if(floor&&moved(floor)||flight?.to&&moved(flight.to)){trick=undefined;jump()}
  if(flight){
  const f=flight,u=Math.min(1,(f.t+=dt)/f.duration)
  x=clamp(f.fromX+(f.end-f.fromX)*u,0,W-S)
@@ -61,13 +104,7 @@ function mount(o:Record<string,string|undefined>){
  }
  if(quiet>=20)state='sleep'
  else if(timer<=0){
- if(state==='walk'){
- const targets=edges.filter(r=>r.el!==floor?.el)
- const near=targets.filter(r=>Math.hypot(r.top-y,clamp(x,r.left,r.right-S)-x)<350)
- if(targets.length&&Math.random()<.75){jump(pick(near.length?near:targets));return}
- if(floor){jump();return}
- state='idle';timer=rand(.5,1.8)
- }
+ if(state==='walk'){choose();return}
  else {state='walk';timer=rand(2,5);if(Math.random()<.4)dir*=-1}
  }
  if(state==='walk'){
@@ -82,9 +119,26 @@ function mount(o:Record<string,string|undefined>){
  const px=still?Math.max(0,W-S):Math.round(x),py=still?H-S:Math.round(y-S)
  const phase=still?0:Math.floor(time*(state==='sleep'?1:state==='idle'?2:7))%2
  const walk=state==='walk',sleep=state==='sleep'
- draw(santa(walk||state==='wave'?phase:0,state==='wave',sleep),px,py+(walk?0:phase*scale),scale,still||dir<0)
+ const mask=!still&&trick&&!flight?trick:undefined
+ let left=px,top=py,right=px+S,bottom=py+S
+ ctx!.save()
+ if(mask){
+ const r=mask.edge.el.getBoundingClientRect()
+ if(mask.kind==='peek'&&mask.t>.5&&mask.side){
+ if(mask.side===1)right=r.left
+ else left=r.right
+ }else bottom=r.top
+ ctx!.beginPath();ctx!.rect(left,top,Math.max(0,right-left),Math.max(0,bottom-top));ctx!.clip()
+ }
+ draw(santa(walk||state==='wave'?phase:0,state==='wave',sleep),px,py+(walk?0:phase*scale),scale,mask?.side===1||(!mask&&(still||dir<0)))
+ if(mask?.kind==='peek'&&mask.t>.5)for(const i of [2,11])draw(['.kk.','krrk','kwwk','.kk.'],px+i*scale,py+7*scale,scale)
+ ctx!.restore()
+ if(puff&&!still&&!light)for(let i=0;i<10;i++){
+ const radius=(.6-puff)*S
+ draw(['.ww.','wwww','.bb.'],px+S/2+Math.cos(i*2)*radius,y-10+Math.sin(i*2)*radius,Math.ceil(puff*scale))
+ }
  if(sleep&&!still)draw(['ggg','..g','.g.','g..','ggg'],px+S/2,py-7*scale-phase*scale,scale)
- hit.style.width=hit.style.height=S+'px';hit.style.transform='translate('+px+'px,'+py+'px)'
+ hit.style.width=Math.max(0,right-left)+'px';hit.style.height=Math.max(0,bottom-top)+'px';hit.style.transform='translate('+left+'px,'+top+'px)'
  }
  function stop(){cancelAnimationFrame(raf);abort.abort();root.remove()}
  function loop(now:number){
