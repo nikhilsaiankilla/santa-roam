@@ -23,6 +23,31 @@ assert.ok((await actor.boundingBox()).x>a.x+40)
 await page.emulateMedia({reducedMotion:'reduce'})
 await page.waitForTimeout(80)
 assert.equal((await actor.boundingBox()).x,836)
+await page.emulateMedia({reducedMotion:'no-preference'})
+await page.evaluate(()=>{
+ window.shifts=0
+ new PerformanceObserver(l=>l.getEntries().forEach(e=>window.shifts+=e.value)).observe({type:'layout-shift'})
+ Math.random=()=>.3
+ document.body.style.height='2000px'
+ document.body.insertAdjacentHTML('beforeend','<article data-santa-land style="position:absolute;top:400px;width:500px;height:150px"></article><div data-santa-ignore><h1>Ignore</h1></div>')
+ window.tick=async n=>{for(let i=0;i<n;i++){const f=window.pending;window.now+=1000/60;f(window.now)}}
+ window.now=performance.now()
+ window.requestAnimationFrame=f=>{window.pending=f;return 1}
+})
+await page.waitForTimeout(100)
+const tick=n=>page.evaluate(n=>window.tick(n),n)
+const pos=()=>page.evaluate(()=>document.querySelector('#santa-roam').shadowRoot.querySelector('div').getBoundingClientRect().y)
+await tick(220)
+assert.equal(await pos(),336)
+await page.evaluate(()=>scrollTo(0,180))
+await page.waitForTimeout(60)
+await tick(85)
+assert.equal(await pos(),576)
+await page.setViewportSize({width:720,height:550})
+await page.waitForTimeout(50)
+await tick(2)
+assert.equal(await pos(),486)
+assert.equal(await page.evaluate(()=>window.shifts),0)
 // More checks
 assert.deepEqual(errors,[])
 }finally{await browser.close()}
