@@ -46,11 +46,12 @@ export function presents(
     g.button.remove();
     gifts.delete(g);
   }
-  function drop(edges: Edge[], origin?: number, height = 0) {
+  function drop(edges: Edge[], origin?: number, height = 0, toss = false) {
     if (gifts.size >= max) return;
     const free = edges.filter(
       (e) =>
-        e.top > height + size && ![...gifts].some((g) => g.edge.el === e.el),
+        (toss || e.top > height + size) &&
+        ![...gifts].some((g) => g.edge.el === e.el),
     );
     const hooks = free.filter((e) => e.el.hasAttribute("data-santa-gift"));
     const list = hooks.length ? hooks : free;
@@ -73,8 +74,8 @@ export function presents(
     const g = {
       edge: e,
       x: origin ?? (e.left + e.right - size) / 2,
-      y: height - size,
-      v: 0,
+      y: toss ? Math.min(height, e.top) - size : height - size,
+      v: toss ? -240 : 0,
       age: 0,
       button,
     };
@@ -95,10 +96,15 @@ export function presents(
     shadow.append(button);
     laugh();
   }
-  function update(dt: number, edges: Edge[], light: boolean) {
-    if (frequency && (clock += dt) >= frequency) {
+  function update(
+    dt: number,
+    edges: Edge[],
+    light: boolean,
+    actor?: { x: number; y: number },
+  ) {
+    if (actor && frequency && (clock += dt) >= frequency) {
       clock = 0;
-      drop(edges);
+      drop(edges, actor.x, actor.y, true);
     }
     for (const g of gifts) {
       const e = edges.find((r) => r.el === g.edge.el);
@@ -111,7 +117,7 @@ export function presents(
         target = (e.left + e.right - size) / 2;
       g.x += (target - g.x) * Math.min(1, dt * 6);
       g.y += (g.v += 980 * dt) * dt;
-      if (g.y >= end) {
+      if (g.y >= end && g.v >= 0) {
         g.y = end;
         g.v = g.v > 70 ? -0.39 * g.v : 0;
         g.x = target;

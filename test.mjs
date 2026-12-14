@@ -26,6 +26,21 @@ try {
     );
   }
   await inject({ start: "left" });
+  await page.evaluate(
+    () => (window.original = document.querySelector("#santa-roam")),
+  );
+  await inject();
+  await page.evaluate(() => SantaRoam.start());
+  assert.ok(
+    await page.evaluate(
+      () =>
+        window.original === document.querySelector("#santa-roam") &&
+        document.querySelectorAll("#santa-roam").length === 1,
+    ),
+  );
+  await page.evaluate(() => SantaRoam.destroy());
+  assert.equal(await page.locator("#santa-roam").count(), 0);
+  await inject({ start: "left" });
   const actor = page.locator("#santa-roam").locator("div").first();
   await page.click("button");
   assert.equal(await page.textContent("button"), "42");
@@ -181,7 +196,7 @@ try {
     };
   });
   await inject({ giftFrequency: "18", maxGifts: "1" });
-  await tick(1110);
+  await tick(1085);
   const dropY = () =>
     page.evaluate(
       () =>
@@ -191,10 +206,9 @@ try {
           .getBoundingClientRect().bottom,
     );
   assert.ok((await dropY()) < 300);
-  await tick(20);
-  const bounced = await dropY();
-  await tick(100);
-  assert.ok(bounced < (await dropY()));
+  const heights=[]
+  for(let i=0;i<50;i++){await tick(3);heights.push(await dropY())}
+  assert.ok(heights.some((y,i)=>i>0&&heights[i-1]>y&&heights[i-1]>=299))
   assert.equal(await dropY(), 300);
   await tick(1000);
   assert.equal(await giftCount(), 1);

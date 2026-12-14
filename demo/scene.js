@@ -1,4 +1,3 @@
-import { painter, santa } from "../src/art";
 const ink = "#172d42",
   white = "#fffefa",
   ice = "#b0d7f5",
@@ -151,6 +150,4 @@ export function cabin() {
   r(138, 99, 3, 8, red);
   r(133, 104, 2, 2, ink);
   r(133, 109, 2, 2, ink);
-  c.imageSmoothingEnabled = false;
-  painter(c)(santa(1, true), 69, 7, 2);
 }

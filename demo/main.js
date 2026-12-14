@@ -1,5 +1,5 @@
 import { landscape, cabin } from "./scene";
-import { painter, santa } from "../src/art";
+import { painter } from "../src/art";
 import { box } from "../src/gifts";
 import { sled } from "../src/sleigh";
 landscape();
@@ -9,9 +9,24 @@ document
   .querySelectorAll('canvas[width="16"]')
   .forEach((el, i) =>
     painter(el.getContext("2d"))(
-      [santa(0), santa(1, true), box, sled][i],
-      i === 2 ? 3 : 0,
-      i > 1 ? 3 : 0,
+      [
+        box,
+        [
+          "....kkkk",
+          "...krrrk",
+          "...krrrk",
+          "kk.krrrk",
+          "krkrrrrk",
+          "krrrrrrk",
+          ".krrrrrk",
+          ".kwwwwwk",
+          ".kkkkkkk",
+        ],
+        box,
+        sled,
+      ][i],
+      i === 3 ? 0 : 3,
+      3,
       1,
     ),
   );
@@ -55,7 +70,11 @@ function update() {
   return config;
 }
 update();
-form.oninput = () => window.SantaRoam.setConfig(update());
+form.oninput = () => {
+  const api = window.SantaRoam;
+  api.destroy();
+  api.setConfig(update());
+};
 const rows = [
   ["size", "4", "Integer pixel scale, 1–12"],
   ["speed", "1", "Walking speed, 0.1–5"],

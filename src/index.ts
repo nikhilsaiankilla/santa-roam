@@ -1,6 +1,8 @@
 import { painter, santa } from "./art";
 import { presents } from "./gifts";
 import { voice } from "./sound";
+const guard = Symbol.for("santa-roam.running");
+const host = window as Window & { [guard]?: boolean };
 const key = "santa-roam:closed";
 let debug = false;
 import { sleigh } from "./sleigh";
@@ -97,6 +99,7 @@ function mount(o: Record<string, string | undefined>) {
     scale,
     sound.laugh,
   );
+  let riding = false;
   const scan = platforms(root, signal);
   let edges: Edge[] = [],
     floor: Edge | undefined;
@@ -342,7 +345,12 @@ function mount(o: Record<string, string | undefined>) {
         ctx!.strokeRect(e.left, e.top, e.right - e.left, e.bottom - e.top);
     }
     if (still) gifts.clear();
-    else gifts.update(dt, edges, light);
+    else gifts.update(dt, edges, light, riding ? undefined : { x, y: y - S });
+    hit.hidden = !still && riding;
+    if (hit.hidden) {
+      fly.draw(dt, W, H, light, (x, y) => gifts.drop(edges, x, y));
+      return;
+    }
     const px = still ? Math.max(0, W - S) : Math.round(x),
       py = still ? H - S : Math.round(y - S);
     const phase = still
@@ -414,8 +422,10 @@ function mount(o: Record<string, string | undefined>) {
     cancelAnimationFrame(raf);
     abort.abort();
     root.remove();
+    delete host[guard];
   }
   function loop(now: number) {
+    if (signal.aborted) return;
     const delta = prev ? (now - prev) / 1000 : 0;
     prev = now;
     bad =
@@ -430,13 +440,12 @@ function mount(o: Record<string, string | undefined>) {
       light = true;
       bad = 0;
     }
-    if (!motion.matches) step(Math.min(delta, 0.08));
+    if (!motion.matches) {
+      riding = fly.advance(Math.min(delta, 0.08));
+      if (!riding) step(Math.min(delta, 0.08));
+    }
     render(Math.min(delta, 0.08));
-    if (!motion.matches)
-      fly(Math.min(delta, 0.08), W, H, light, (x, y) =>
-        gifts.drop(edges, x, y),
-      );
-    if (!motion.matches) raf = requestAnimationFrame(loop);
+    if (!motion.matches && !signal.aborted) raf = requestAnimationFrame(loop);
   }
   function resume() {
     cancelAnimationFrame(raf);
@@ -474,6 +483,7 @@ declare global {
   interface Window {
     SantaRoam: {
       start: () => void;
+      destroy: () => void;
       stop: () => void;
       setConfig: (patch: Config) => void;
       debug: boolean;
@@ -481,24 +491,36 @@ declare global {
   }
 }
 function boot() {
-  if ("SantaRoam" in window || document.getElementById("santa-roam")) return;
+  if (
+    host[guard] ||
+    document.getElementById("santa-roam") ||
+    ("SantaRoam" in window && host[guard] !== false)
+  )
+    return;
   let instance: ReturnType<typeof mount>;
   function start() {
+    if (window.SantaRoam !== api) return;
     if (
-      instance?.root.isConnected ||
+      host[guard] ||
+      document.getElementById("santa-roam") ||
       !window.ResizeObserver ||
       !window.IntersectionObserver
     )
       return;
     instance = mount(options);
+    if (instance) host[guard] = true;
   }
   function stop() {
-    instance?.stop();
+    if (instance?.root.isConnected) instance.stop();
     instance = undefined;
   }
   const api = {
     start,
     stop,
+    destroy() {
+      stop();
+      if (window.SantaRoam === api) host[guard] = false;
+    },
     setConfig(patch: Config) {
       for (const [k, v] of Object.entries(patch))
         if (typeof v === "string" || typeof v === "number")
