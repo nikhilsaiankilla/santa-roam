@@ -1,2 +1,2 @@
 import { defineConfig } from "vite";
-export default defineConfig({ publicDir: "../dist" });
+export default defineConfig({ base: "./", publicDir: "../dist" });

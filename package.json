@@ -3,12 +3,11 @@
   "version": "1.0.0",
   "scripts": {
     "dev": "npm run build && vite demo",
-    "demo": "npm run build && vite build demo",
+    "demo": "npm run build && vite build demo && node pages.mjs",
     "build": "node build.mjs",
     "test": "node test.mjs",
     "start": "vite preview demo",
     "lint": "eslint",
-    "prepack": "npm run build",
     "test:demo": "npm run demo && node demo-check.mjs",
     "test:hosts": "npm run build && next build && node hosts.mjs",
     "typecheck": "tsc --noEmit"
@@ -35,9 +34,5 @@
   },
   "description": "A tiny pixel-art Santa that roams your website",
   "license": "MIT",
-  "main": "dist/santa-roam.js",
-  "jsdelivr": "dist/santa-roam.js",
-  "files": [
-    "dist/santa-roam.js"
-  ]
+  "private": true
 }

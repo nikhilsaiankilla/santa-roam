@@ -19,7 +19,8 @@
 
 # production
 /build
-/dist
+/dist/*
+!/dist/santa-roam.js
 /demo/dist
 
 # misc

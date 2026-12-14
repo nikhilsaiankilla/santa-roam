@@ -10,17 +10,13 @@ Free under MIT. One browser script, zero runtime dependencies, no backend, accou
 
 ## Install
 
-Build with `npm ci` and `npm run build`. Copy `dist/santa-roam.js` into your site's public directory and add this tag to the page.
+Add one script anywhere in the page.
 
 ```html
-<script defer src="/santa-roam.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/nikhilsaiankilla/santa-roam@v1.0.0/dist/santa-roam.js"></script>
 ```
 
-Once version 1.0.0 is published to npm, the equivalent pinned jsDelivr tag will be available.
-
-```html
-<script src="https://cdn.jsdelivr.net/npm/santa-roam@1.0.0/dist/santa-roam.js"></script>
-```
+Pin a release tag or replace `v1.0.0` with a full commit hash. jsDelivr serves the committed file from GitHub as JavaScript. [GitHub Pages](https://nikhilsaiankilla.github.io/santa-roam/) hosts the demo and a [second copy](https://nikhilsaiankilla.github.io/santa-roam/dist/santa-roam.js) that follows the latest deployment. For self-hosting, download the file from [Releases](https://github.com/nikhilsaiankilla/santa-roam/releases).
 
 Use a classic script so the widget can read its own attributes. Include it once. In a Next.js App Router layout, use `next/script` with `src="/santa-roam.js"` and the same data attributes.
 
@@ -82,13 +78,21 @@ Use Node 24 and a local Google Chrome installation for browser checks.
 
 | Command | Purpose |
 | --- | --- |
-| `npm run dev` | Build the widget and serve the Vite demo. Rebuild after editing the widget. |
-| `npm run demo` | Build the static demo in demo/dist |
-| `npm run build` | Bundle one minified IIFE with esbuild and enforce the 25,000-byte gzip limit |
-| `npm run typecheck` and `npm run lint` | Check TypeScript and ESLint |
-| `npm test` | Run animation, interaction, storage and safety checks |
-| `npm run test:hosts` | Build the Next.js fixture and test five layouts plus a blank page |
-| `npm run test:demo` | Check mobile and desktop controls and run Lighthouse |
-| `npm pack --dry-run` | Inspect the npm payload before publishing |
+| `node --run dev` | Build the widget and serve the Vite demo. Rebuild after editing the widget. |
+| `node --run demo` | Build the static demo in demo/dist |
+| `node --run build` | Bundle one minified IIFE with esbuild and enforce the 25,000-byte gzip limit |
+| `node --run typecheck` and `node --run lint` | Check TypeScript and ESLint |
+| `node --run test` | Run animation, interaction, storage and safety checks |
+| `node --run test:hosts` | Build the Next.js fixture and test five layouts plus a blank page |
+| `node --run test:demo` | Check mobile and desktop controls and run Lighthouse |
+
 
 The demo uses an eight-second gift timer and a twenty-second sleigh interval. Its fonts, artwork, donation badge and build tools stay out of the widget.
+
+## Releases
+
+The repository is public for reading and forking. Keep main protected, restrict write access to maintainers and enable GitHub Actions for Pages. No personal access tokens belong in the repo.
+
+1. Update the version and pinned links, run the checks, and commit the regenerated `dist/santa-roam.js` with the source.
+2. Merge to main, then tag that commit with a new version, for example `git tag -a v1.0.1 -m v1.0.1` and `git push origin v1.0.1`.
+3. The release workflow checks the bundle, attaches it to the GitHub Release and deploys Pages. Verify the pinned URL on a blank page. Never move a published tag.
