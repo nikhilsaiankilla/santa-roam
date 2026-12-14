@@ -8,6 +8,7 @@
     "test": "node test.mjs",
     "start": "vite preview demo",
     "lint": "eslint",
+    "test:showcase": "node --run demo && node showcase-check.mjs",
     "test:demo": "npm run demo && node demo-check.mjs",
     "test:hosts": "npm run build && next build && node hosts.mjs",
     "typecheck": "tsc --noEmit"

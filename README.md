@@ -71,9 +71,21 @@ window.SantaRoam.stop()
 window.SantaRoam.start()
 window.SantaRoam.setConfig({ size: 5, speed: 1.5, sleighInterval: 20, sound: "off" })
 window.SantaRoam.debug = true
+window.SantaRoam.trigger("giftRun")
+window.SantaRoam.destroy()
 ```
 
 Use camelCase keys without the data prefix. Settings merge and restart the widget. Explicit startup works for the current page even after dismissal. Debug outlines scanned platforms.
+
+Destroy releases the overlay, animation, observers, listeners and audio. Use start or setConfig to create a new instance. Repeated script loads and starts leave an active instance alone.
+
+## Recording
+
+[Play the 30-second showcase](https://nikhilsaiankilla.github.io/santa-roam/?showcase=1) or use the playground dropdown. Triggers return false when unavailable, including reduced motion or missing platforms. Direct commands take priority over the current scene and bypass random cooldowns.
+
+- Movement and travel include `wave`, `hop`, `peek`, `chimney`, `sleigh`, `idle` and `fall`.
+- Gifts and reactions include `giftRun`, `slip`, `golden`, `chased`, `snowball`, `nice` and `dizzy`.
+- Breaks and visitors include `cocoa`, `angel`, `snowman`, `rudolph`, `elf` and `holiday`.
 
 ## Development
 

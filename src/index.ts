@@ -188,7 +188,8 @@ function mount(o: Record<string, string | undefined>) {
     if (["elf", "peek", "chimney"].includes(name) && !spots.length)
       return false;
     const wide = giftEdges(edges).filter((r) => r.right - r.left >= S * 2);
-    const platform = pick(wide);
+    const marked = wide.filter((e) => e.el.hasAttribute("data-santa-gift"));
+    const platform = pick(marked.length ? marked : wide);
     if (
       ["angel", "snowman", "slip", "cocoa", "giftRun"].includes(name) &&
       !platform
@@ -230,6 +231,7 @@ function mount(o: Record<string, string | undefined>) {
       const to = forced ?? pick(near.length ? near : targets);
       if (!to) return false;
       jump(to);
+      if (forced) flight!.end = (to.left + to.right - S) / 2;
       return true;
     }
     if (name === "peek" || name === "chimney") {
@@ -322,7 +324,15 @@ function mount(o: Record<string, string | undefined>) {
           );
       }
       if (["golden", "chased", "giftRun"].includes(n)) {
-        const e = n === "giftRun" ? a.edge : giftEdges(edges)[0];
+        const targets = giftEdges(edges);
+        const e =
+          n === "giftRun"
+            ? a.edge
+            : (targets.find(
+                (edge) =>
+                  edge.el.hasAttribute("data-santa-hide") &&
+                  edge.el !== floor?.el,
+              ) ?? targets[0]);
         if (e) {
           gifts.reserve(1, e);
           gifts.drop([e], x, y - S, true, n === "golden");
@@ -725,7 +735,30 @@ function mount(o: Record<string, string | undefined>) {
     { signal },
   );
   resume();
-  return { stop, resume, root };
+  let cardIndex = 0;
+  function trigger(name: string) {
+    if (motion.matches || signal.aborted || document.hidden) return false;
+    edges = [...scan(time + 0.2, W, H).values()].filter(
+      (r) =>
+        r.top >= S &&
+        r.right - r.left >= S &&
+        clearAbove(r.left, r.right, r.top),
+    );
+    const cards = edges
+      .filter((r) => r.el.hasAttribute("data-santa-hide"))
+      .sort((a, b) => a.left - b.left);
+    const target =
+      name === "hop" && cards.length
+        ? cards[cardIndex++ % cards.length]
+        : undefined;
+    const ok = perform(name, target);
+    if (ok) {
+      quiet = 0;
+      popup.remove();
+    }
+    return ok;
+  }
+  return { stop, resume, root, trigger };
 }
 type Config = Partial<
   Record<
@@ -746,6 +779,7 @@ type Config = Partial<
 declare global {
   interface Window {
     SantaRoam: {
+      trigger: (name: string) => boolean;
       start: () => void;
       destroy: () => void;
       stop: () => void;
@@ -775,12 +809,15 @@ function boot() {
     if (instance) host[guard] = true;
   }
   function stop() {
-    if (instance?.root.isConnected) instance.stop();
+    instance?.stop();
     instance = undefined;
   }
   const api = {
     start,
     stop,
+    trigger(name: string) {
+      return instance?.trigger(name) ?? false;
+    },
     destroy() {
       stop();
       if (window.SantaRoam === api) host[guard] = false;

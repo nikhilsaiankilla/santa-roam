@@ -76,7 +76,7 @@ export function sleigh(
       const s = Math.max(1, Math.min(scale, Math.floor(W / 105)));
       const x = Math.round(-87 * s + (W + 94 * s) * u),
         y = Math.round(
-          H * 0.17 + Math.sin(u * Math.PI * 3) * Math.min(H * 0.06, 30),
+          H * 0.33 + Math.sin(u * Math.PI * 3) * Math.min(H * 0.06, 30),
         );
       if (next <= count && u >= next / (count + 1)) {
         drop(x + 12 * s, y + 24 * s);

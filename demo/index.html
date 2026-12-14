@@ -26,6 +26,13 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
+    <script>
+      if (
+        new URLSearchParams(location.search).get("showcase") === "1" &&
+        !matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        document.body.classList.add("showcase");
+    </script>
     <header>
       <nav>
         <a class="brand" href="#"
@@ -122,11 +129,18 @@
               ></label
             >
           </form>
+          <div class="controls">
+            <select aria-label="Choose a Santa behavior">
+              <option value="">Choose a surprise</option>
+            </select>
+            <button id="surprise">Surprise me</button>
+            <a href="?showcase=1">Play 30s showcase ↗</a>
+          </div>
         </section>
         <section id="features">
           <h2>Santa in action</h2>
           <div class="cards">
-            <article data-santa-hide>
+            <article data-santa-hide data-santa-chimney>
               <canvas width="16" height="16"></canvas>
               <h3>Roam &amp; peek</h3>
               <p>
@@ -153,8 +167,11 @@
         </section>
         <section id="docs">
           <h2>Attribute guide</h2>
-<p>Pin a release tag or commit hash for predictable updates.</p>
-<code style="overflow-wrap:anywhere">&lt;script src="https://cdn.jsdelivr.net/gh/nikhilsaiankilla/santa-roam@v1.0.0/dist/santa-roam.js"&gt;&lt;/script&gt;</code>
+          <p>Pin a release tag or commit hash for predictable updates.</p>
+          <code style="overflow-wrap: anywhere"
+            >&lt;script
+            src="https://cdn.jsdelivr.net/gh/nikhilsaiankilla/santa-roam@v1.0.0/dist/santa-roam.js"&gt;&lt;/script&gt;</code
+          >
           <p>
             Put settings on the script tag. Add the five hooks to page elements.
           </p>
@@ -176,7 +193,7 @@
     </footer>
     <script
       defer
-      src="./santa-roam.js"
+      src="/santa-roam.js"
       data-start="right"
       data-sleigh-interval="20"
       data-gift-frequency="8"

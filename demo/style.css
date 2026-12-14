@@ -388,3 +388,100 @@ footer {
     width: 20%;
   }
 }
+
+.controls {
+  border-top: 2px solid #dce7f2;
+  padding-top: 20px;
+  margin-top: 24px;
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.controls select,
+.controls button {
+  font:
+    700 16px "Space Grotesk",
+    sans-serif;
+  padding: 10px 16px;
+  border: 2px solid var(--ink);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.controls select {
+  color: var(--ink);
+  background: white;
+}
+.controls button {
+  background: #c72432;
+  box-shadow: 2px 2px var(--ink);
+}
+.controls a {
+  margin-left: auto;
+  font-size: 15px;
+}
+@media (max-width: 600px) {
+  .controls > * {
+    width: 100%;
+    text-align: center;
+  }
+}
+.showcase {
+  overflow: hidden;
+  background: var(--sky);
+}
+.showcase header,
+.showcase #playground,
+.showcase #docs,
+.showcase footer,
+.showcase #features h2,
+.showcase .intro > *:not(h1),
+.showcase article p {
+  display: none;
+}
+.showcase .hero {
+  height: 100dvh;
+}
+.showcase .scene {
+  width: min(42vw, 58vh);
+  bottom: 26%;
+}
+.showcase .intro {
+  padding-top: 8vh;
+}
+.showcase #features {
+  position: absolute;
+  left: 5%;
+  width: 90%;
+  bottom: 7vh;
+  padding: 0;
+}
+.showcase .cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2vw;
+}
+.showcase article {
+  padding: 2vh 1vw;
+  text-align: center;
+  height: 21vh;
+}
+.showcase article canvas {
+  width: min(7vw, 8vh);
+}
+.showcase h3 {
+  font-size: clamp(9px, 1.25vw, 2vh);
+  margin: 1vh 0;
+}
+@media (max-width: 700px) {
+  .showcase .scene {
+    width: 80%;
+    left: 10%;
+    bottom: 30%;
+  }
+  .showcase article canvas {
+    width: 12vw;
+  }
+  .showcase article {
+    padding-top: 4vh;
+  }
+}
