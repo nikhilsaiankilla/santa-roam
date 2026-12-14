@@ -79,6 +79,7 @@ const rows = [
   ["size", "4", "Integer pixel scale, 1–12"],
   ["speed", "1", "Walking speed, 0.1–5"],
   ["start", "random", "left, right or random"],
+  ["snow", "off", "on or off for light snowfall"],
   ["sound", "off", "on or off, after interaction"],
   ["sleigh-interval", "60", "Seconds between flights, 0 disables"],
   ["gift-message", "Happy holidays!", "Plain text in opened gifts"],

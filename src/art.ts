@@ -7,6 +7,9 @@ export const colors: Record<string, string> = {
   s: "#ffba86",
   p: "#fe8064",
   g: "#ffce42",
+  e: "#108553",
+  n: "#bf732b",
+  l: "#67d4fb",
   d: "#753538",
 };
 const face = [

@@ -27,6 +27,7 @@ Use a classic script so the widget can read its own attributes. Include it once.
 | `data-size` | 4 | Integer pixel scale from 1 to 12. Santa is 96 CSS pixels tall at 4. |
 | `data-speed` | 1 | Walking speed multiplier from 0.1 to 5 |
 | `data-start` | random | left, right or random |
+| `data-snow` | off | Light snow, up to 60 flakes, reduced to 15 on slow devices |
 | `data-sound` | off | on or off. Laughter requires user interaction. |
 | `data-sleigh-interval` | 60 | Seconds between flights. 0 disables flights. |
 | `data-gift-message` | Happy holidays! | Plain text shown on opening a present |
@@ -35,7 +36,9 @@ Use a classic script so the widget can read its own attributes. Include it once.
 | `data-max-gifts` | 3 | Maximum simultaneous gifts, 0 to 30. 0 disables all gifts. |
 | `data-credit` | on | on or off for the maker link in Santa's popup |
 
-Gifts need free visible platforms. They expire after 30 seconds. A flight attempts one to three drops within the same cap.
+Santa can sprint with a gift, slip on ice, throw a snowball, check his list, sip cocoa, make a snow angel or build a snowman. Watch for Rudolph, a waving elf and seasonal greetings. Move quickly toward Santa to chase him, or click him five times to see his jetpack.
+
+Gifts need visible platforms at least 80 pixels wide. Five percent of normal gifts are golden. Opening one sets off fireworks and calls the sleigh. A spill rolls out two to four gifts, subject to space and the configured cap. Special deliveries can replace existing gifts. They expire after 30 seconds. A flight attempts one to three drops within the same cap.
 
 ## Page hooks
 

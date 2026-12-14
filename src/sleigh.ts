@@ -46,10 +46,9 @@ export function sleigh(
     u = 1,
     count = 0,
     next = 0;
-  function advance(dt: number) {
-    if (!interval) return false;
+  function advance(dt: number, busy: boolean) {
     clock += dt;
-    if (clock >= interval && u >= 1) start();
+    if (!busy && interval && clock >= interval && u >= 1) start();
     return u < 1;
   }
   function start() {
@@ -61,6 +60,10 @@ export function sleigh(
   }
   return {
     advance,
+    cancel() {
+      u = 1;
+      clock = 0;
+    },
     start,
     draw(
       dt: number,
@@ -69,7 +72,7 @@ export function sleigh(
       light: boolean,
       drop: (x: number, y: number) => void,
     ) {
-      u += dt / Math.min(7, Math.max(2, interval * 0.8));
+      u += dt / Math.min(6, Math.max(2, (interval || 8) * 0.8));
       const s = Math.max(1, Math.min(scale, Math.floor(W / 105)));
       const x = Math.round(-87 * s + (W + 94 * s) * u),
         y = Math.round(

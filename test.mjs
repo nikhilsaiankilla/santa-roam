@@ -141,11 +141,14 @@ try {
   assert.equal((await bounds()).bottom, 200);
   await page.mouse.move(12, 15);
   await tick(210);
-  await page.evaluate(() => (Math.random = () => 0.55));
+  await page.evaluate(() => (Math.random = () => 0.01));
+  await tick(500);
+  await page.mouse.move(14, 15);
+  await page.evaluate(() => (Math.random = () => 0.35));
   await until((b) => peek(b) && Math.abs(b.x - first.x) > 150);
   await page.evaluate(() => {
     document.querySelector("article").dataset.santaChimney = "";
-    Math.random = () => 0.72;
+    Math.random = () => 0.39;
   });
   await page.waitForTimeout(30);
   await page.mouse.move(13, 15);
@@ -183,7 +186,7 @@ try {
   assert.equal(await giftCount(), 1);
   await page.goto("about:blank");
   await page.setContent(
-    '<h1 style="margin-top:300px" data-santa-gift>Gift</h1><h2>Other</h2>',
+    '<h1 style="width:160px;margin-top:300px" data-santa-gift>Gift</h1><h2 style="width:160px">Other</h2>',
   );
   await page.evaluate(() => {
     window.requestAnimationFrame = (f) => {
@@ -195,8 +198,9 @@ try {
       while (n--) window.frame((window.t += 1000 / 60));
     };
   });
+  await page.evaluate(() => (Math.random = () => 0.01));
   await inject({ giftFrequency: "18", maxGifts: "1" });
-  await tick(1085);
+  for (let i = 0; i < 360 && !(await giftCount()); i++) await tick(5);
   const dropY = () =>
     page.evaluate(
       () =>
@@ -289,6 +293,7 @@ try {
       while (n--) window.frame((window.t += ms));
     };
   });
+  await page.evaluate(() => (Math.random = () => 0.2));
   await inject({ start: "left" });
   await tick(1400);
   const resting = await bounds();

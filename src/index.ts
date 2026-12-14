@@ -1,5 +1,12 @@
 import { painter, santa } from "./art";
-import { presents } from "./gifts";
+import {
+  effects,
+  durations,
+  type Scene,
+  type SceneName,
+  holiday,
+} from "./scenes";
+import { giftEdges, presents } from "./gifts";
 import { voice } from "./sound";
 const guard = Symbol.for("santa-roam.running");
 const host = window as Window & { [guard]?: boolean };
@@ -83,6 +90,7 @@ function mount(o: Record<string, string | undefined>) {
     clearTimeout(hideTimer);
     hideTimer = window.setTimeout(() => popup.remove(), 8000);
   }
+  const fx = effects(ctx, draw, scale, o.snow === "on");
   const gifts = presents(
     shadow,
     draw,
@@ -92,6 +100,10 @@ function mount(o: Record<string, string | undefined>) {
     number(o.giftFrequency, 12, 0, 86400),
     openGift,
     sound.laugh,
+    () => {
+      fx.burst();
+      perform("sleigh");
+    },
   );
   const fly = sleigh(
     draw,
@@ -139,48 +151,213 @@ function mount(o: Record<string, string | undefined>) {
     previousCard: Element | undefined;
   let trick: { kind: string; edge: Edge; side: number; t: number } | undefined;
   let puff = 0;
-  function choose() {
-    const targets = edges.filter((r) => r.el !== floor?.el);
-    const near = targets.filter(
-      (r) => Math.hypot(r.top - y, clamp(x, r.left, r.right - S) - x) < 350,
-    );
+  let mx = 0,
+    my = 0,
+    mouseTime = 0,
+    clicks = 0;
+  let scene: Scene | undefined;
+  const cooldown = new Map<string, number>();
+  const ready = (name: string) => time >= (cooldown.get(name) ?? 0);
+  function clearAction() {
+    if (trick || flight || scene) {
+      y = floor?.top ?? H;
+      x = clamp(x, floor?.left ?? 0, (floor?.right ?? W) - S);
+    }
+    trick = undefined;
+    flight = undefined;
+    scene = undefined;
+    if (riding) {
+      fly.cancel();
+      riding = false;
+    }
+    state = "walk";
+    timer = 2;
+  }
+  function perform(name: string, forced?: Edge) {
+    if (motion.matches || document.hidden || signal.aborted) return false;
     const cards = edges.filter((r) => r.el.hasAttribute("data-santa-hide"));
     const chimneys = edges.filter((r) =>
       r.el.hasAttribute("data-santa-chimney"),
     );
-    const choices = [
-      ...(targets.length ? Array(4).fill("jump") : []),
-      ...(cards.length ? Array(4).fill("peek") : []),
-      ...(chimneys.length ? ["chimney", "chimney"] : []),
-      floor ? "fall" : "idle",
-      "wave",
-    ].filter((k) => k !== last);
-    last = pick(choices);
-    if (last === "jump") jump(pick(near.length ? near : targets));
-    else if (last === "fall") jump();
-    else if (last === "wave") wave();
-    else if (last === "idle") {
+    const spots =
+      name === "elf"
+        ? [...chimneys, ...cards]
+        : name === "chimney"
+          ? chimneys
+          : cards;
+    if (["elf", "peek", "chimney"].includes(name) && !spots.length)
+      return false;
+    const wide = giftEdges(edges).filter((r) => r.right - r.left >= S * 2);
+    const platform = pick(wide);
+    if (
+      ["angel", "snowman", "slip", "cocoa", "giftRun"].includes(name) &&
+      !platform
+    )
+      return false;
+    if (
+      !["wave", "hop", "peek", "chimney", "sleigh", "idle", "fall"].includes(
+        name,
+      ) &&
+      !Object.hasOwn(durations, name)
+    )
+      return false;
+    clearAction();
+    last = name;
+    cooldown.set(name, time + (name === "holiday" ? 90 : 12));
+    if (name === "sleigh") {
+      fly.start();
+      riding = true;
+      return true;
+    }
+    if (name === "wave") {
+      wave();
+      return true;
+    }
+    if (name === "idle") {
       state = "idle";
       timer = rand(0.5, 1.8);
-    } else {
+      return true;
+    }
+    if (name === "fall") {
+      jump();
+      return true;
+    }
+    if (name === "hop") {
+      const targets = edges.filter((e) => e.el !== floor?.el);
+      const near = targets.filter(
+        (e) => Math.hypot(e.top - y, clamp(x, e.left, e.right - S) - x) < 350,
+      );
+      const to = forced ?? pick(near.length ? near : targets);
+      if (!to) return false;
+      jump(to);
+      return true;
+    }
+    if (name === "peek" || name === "chimney") {
       const edge =
-        last === "chimney"
-          ? pick(chimneys)
-          : pick(
-              cards.length > 1
-                ? cards.filter((c) => c.el !== previousCard)
-                : cards,
-            );
-      if (last === "peek") previousCard = edge.el;
+        forced ??
+        pick(
+          spots.length > 1 ? spots.filter((c) => c.el !== previousCard) : spots,
+        ) ??
+        spots[0];
+      if (name === "peek") previousCard = edge.el;
       const side = pick([
         0,
         ...(edge.left > S && edge.bottom - edge.top > S ? [1] : []),
         ...(edge.right < W - S && edge.bottom - edge.top > S ? [2] : []),
       ]);
-      trick = { kind: last, edge, side, t: 0 };
+      trick = { kind: name, edge, side, t: 0 };
       jump(edge);
       flight!.end = (edge.left + edge.right - S) / 2;
+      return true;
     }
+    let edge = floor;
+    if (name === "elf") edge = pick(spots);
+    else if (["angel", "snowman", "slip", "cocoa", "giftRun"].includes(name)) {
+      floor = edge = forced ?? platform;
+      jump(edge);
+      flight!.end =
+        name === "giftRun" || name === "cocoa"
+          ? edge.left
+          : (edge.left + edge.right - S) / 2;
+      dir = 1;
+    }
+    if (name === "dizzy") puff = 0.5;
+    if (name === "chased") dir = mx < x + S / 2 ? 1 : -1;
+    const from = flight?.end ?? x;
+    const to = clamp(
+      from + dir * 144 * speed * (name === "giftRun" ? 2.55 : 1.3),
+      floor?.left ?? flight?.to?.left ?? 0,
+      (floor?.right ?? flight?.to?.right ?? W) - S,
+    );
+    scene = {
+      name: name as SceneName,
+      t: 0,
+      edge,
+      from,
+      to,
+      tx: mouseTime ? mx : W / 2,
+      ty: mouseTime ? my : H / 3,
+      done: false,
+      yes: Math.random() < 0.5,
+    };
+    if (name === "holiday" && !holiday().includes("until")) fx.burst();
+    return true;
+  }
+  function play(a: Scene, dt: number) {
+    const t = (a.t += dt),
+      n = a.name;
+    if (n === "giftRun" && a.edge) {
+      const length = a.edge.right - a.edge.left - S;
+      const offset = (144 * speed * Math.min(2.55, t)) % (2 * length);
+      dir = offset <= length ? 1 : -1;
+      x = a.edge.left + Math.min(offset, 2 * length - offset);
+    }
+    if (n === "chased") x = a.from + (a.to - a.from) * Math.min(1, t / 1.3);
+    if (n === "slip" && a.edge)
+      x =
+        a.from +
+        Math.min(1, t * 1.7) * Math.min(S * 0.45, a.edge.right - a.from - S);
+    if (n === "dizzy" && t > 1.6)
+      y =
+        (floor?.top ?? H) -
+        (H + S) * Math.sin((Math.PI * (t - 1.6)) / 2.4) ** 2;
+    if (!a.done && t >= (n === "giftRun" ? 2.55 : n === "slip" ? 0.72 : 0.35)) {
+      a.done = true;
+      if (n === "slip" && a.edge) {
+        const count = gifts.reserve(
+          Math.min(
+            Math.floor(rand(2, 5)),
+            Math.floor((a.edge.right - a.edge.left) / gifts.size),
+          ),
+          a.edge,
+        );
+        for (let i = 0; i < count; i++)
+          gifts.drop(
+            [a.edge],
+            x,
+            y,
+            true,
+            false,
+            count > 1 ? i / (count - 1) : 0.5,
+          );
+      }
+      if (["golden", "chased", "giftRun"].includes(n)) {
+        const e = n === "giftRun" ? a.edge : giftEdges(edges)[0];
+        if (e) {
+          gifts.reserve(1, e);
+          gifts.drop([e], x, y - S, true, n === "golden");
+        }
+      }
+    }
+    if (t < durations[n]) return;
+    scene = undefined;
+    timer = 2;
+    y = floor?.top ?? H;
+    if (n === "dizzy") puff = 0.5;
+    if (n === "chased") {
+      const nearest = edges
+        .filter((e) => e.el.hasAttribute("data-santa-hide"))
+        .sort(
+          (a, b) =>
+            Math.hypot((a.left + a.right) / 2 - x, a.top - y) -
+            Math.hypot((b.left + b.right) / 2 - x, b.top - y),
+        )[0];
+      if (nearest) perform("peek", nearest);
+    }
+  }
+  function choose() {
+    const choices = ["wave", "idle", ...(floor ? ["fall"] : [])];
+    if (edges.length) choices.push("hop", "hop", "hop", "hop");
+    if (edges.some((e) => e.el.hasAttribute("data-santa-hide")))
+      choices.push("peek", "peek", "peek", "elf");
+    if (edges.some((e) => e.el.hasAttribute("data-santa-chimney")))
+      choices.push("chimney", "chimney", "elf");
+    if (giftEdges(edges).some((e) => e.right - e.left >= 2 * S))
+      choices.push("slip", "cocoa", "giftRun", "giftRun", "angel", "snowman");
+    choices.push("nice", "snowball", "holiday", "rudolph");
+    const available = choices.filter((k) => k !== last && ready(k));
+    const next = pick(available);
+    if (!next || !perform(next)) timer = 1;
   }
   function resize() {
     W = root.clientWidth;
@@ -203,7 +380,22 @@ function mount(o: Record<string, string | undefined>) {
     timer = 1.3;
     sound.laugh();
   }
-  function wake() {
+  function wake(e: PointerEvent) {
+    const distance = (a: number, b: number) =>
+      Math.hypot(a - x - S / 2, b - y + S / 2);
+    const d = distance(e.clientX, e.clientY),
+      ms = e.timeStamp - mouseTime;
+    const chase =
+      mouseTime &&
+      ms > 0 &&
+      ms < 150 &&
+      d < 150 &&
+      (distance(mx, my) - d) / ms > 0.8;
+    mx = e.clientX;
+    my = e.clientY;
+    mouseTime = e.timeStamp;
+    if (chase && !riding && !scene && !flight && !trick && ready("chased"))
+      perform("chased");
     quiet = 0;
     if (state === "sleep") wave();
   }
@@ -211,7 +403,13 @@ function mount(o: Record<string, string | undefined>) {
   window.addEventListener("resize", resize, { signal });
   hit.onclick = () => {
     quiet = 0;
-    wave();
+    if (++clicks === 5) {
+      clicks = 0;
+      popup.remove();
+      perform("dizzy");
+      return;
+    }
+    if (!scene && !trick && !flight) wave();
     popup.textContent = "Ho ho ho! ";
     const mute = document.createElement("button"),
       close = document.createElement("button");
@@ -308,6 +506,7 @@ function mount(o: Record<string, string | undefined>) {
     }
     if ((floor && moved(floor)) || (flight?.to && moved(flight.to))) {
       trick = undefined;
+      scene = undefined;
       jump();
     }
     if (flight) {
@@ -326,6 +525,10 @@ function mount(o: Record<string, string | undefined>) {
         timer = rand(1, 3);
         state = "walk";
       }
+      return;
+    }
+    if (scene) {
+      play(scene, dt);
       return;
     }
     if (quiet >= 20) state = "sleep";
@@ -359,8 +562,15 @@ function mount(o: Record<string, string | undefined>) {
       for (const e of scan(time, W, H).values())
         ctx!.strokeRect(e.left, e.top, e.right - e.left, e.bottom - e.top);
     }
+    if (!still) fx.sky(dt, W, H, light);
     if (still) gifts.clear();
-    else gifts.update(dt, edges, light, riding ? undefined : { x, y: y - S });
+    else
+      gifts.update(
+        dt,
+        edges,
+        light,
+        riding || scene || trick ? undefined : { x, y: y - S },
+      );
     hit.hidden = !still && riding;
     if (hit.hidden) {
       fly.draw(dt, W, H, light, (x, y) => gifts.drop(edges, x, y));
@@ -431,13 +641,15 @@ function mount(o: Record<string, string | undefined>) {
       );
       ctx!.clip();
     }
-    draw(
-      santa(walk || state === "wave" ? phase : 0, state === "wave", sleep),
-      px,
-      py + (walk ? 0 : (phase % 2) * scale),
-      scale,
-      mask?.side === 1 || (!mask && (still || dir < 0)),
-    );
+    if (scene && !flight && !still) fx.pose(scene, px, y, W, H, mx, my, dir);
+    else
+      draw(
+        santa(walk || state === "wave" ? phase : 0, state === "wave", sleep),
+        px,
+        py + (walk ? 0 : (phase % 2) * scale),
+        scale,
+        mask?.side === 1 || (!mask && (still || dir < 0)),
+      );
     if (mask?.kind === "peek" && mask.t > 0.5)
       for (const i of [4, 16])
         draw(
@@ -492,7 +704,7 @@ function mount(o: Record<string, string | undefined>) {
       bad = 0;
     }
     if (!motion.matches) {
-      riding = fly.advance(Math.min(delta, 0.08));
+      riding = fly.advance(Math.min(delta, 0.08), !!(flight || trick || scene));
       if (!riding) step(Math.min(delta, 0.08));
     }
     render(Math.min(delta, 0.08));
@@ -526,6 +738,7 @@ type Config = Partial<
     | "giftLink"
     | "giftFrequency"
     | "maxGifts"
+    | "snow"
     | "credit",
     string | number
   >
