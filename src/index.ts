@@ -105,6 +105,12 @@ function mount(o:Record<string,string|undefined>){
  close.textContent='Close'
  close.onclick=()=>{try{localStorage.setItem(key,'1')}catch{}stop()}
  popup.append(mute,close)
+ if(o.credit!=='off'){
+ const link=document.createElement('a')
+ link.textContent='Made by Nikhil Sai Ankilla';link.href='https://www.buymeacoffee.com/nikhilsaiankilla'
+ link.target='_blank';link.rel='noopener';link.style.cssText='display:block;font-size:11px;color:inherit'
+ popup.append(link)
+ }
  show(motion.matches?W-S:x,motion.matches?H-S:y-S)
  }
  function step(dt:number){
@@ -196,6 +202,13 @@ function mount(o:Record<string,string|undefined>){
  resume()
  return stop
 }
-function boot(){try{if(localStorage.getItem(key))return}catch{}if(!document.getElementById('santa-roam'))mount(options)}
+declare global {interface Window {SantaRoam:{setConfig:(patch:typeof options)=>void}}}
+function boot(){
+ if(window.SantaRoam||document.getElementById('santa-roam'))return
+ let stop:(()=>void)|undefined
+ window.SantaRoam={setConfig(patch){stop?.();Object.assign(options,patch);stop=mount(options)}}
+ try{if(localStorage.getItem(key))return}catch{}
+ stop=mount(options)
+}
 if(document.body)boot()
 else document.addEventListener('DOMContentLoaded',boot,{once:true})

@@ -1,6 +1,6 @@
 import type {Edge} from './platforms'
 import type {painter} from './art'
-const box=['..kk..kk..','.kggkkggk.','.kkggggkk.','kkkkkkkkkk','kaaaaggaak','krrrgggrrk','kkkkggkkkk','.krrggrrk.','.krrggrrk.','.kkkkkkkk.']
+export const box=['..kk..kk..','.kggkkggk.','.kkggggkk.','kkkkkkkkkk','kaaaaggaak','krrrgggrrk','kkkkggkkkk','.krrggrrk.','.krrggrrk.','.kkkkkkkk.']
 export function presents(shadow:ShadowRoot,draw:ReturnType<typeof painter>,ctx:CanvasRenderingContext2D,scale:number,max:number,frequency:number,open:(x:number,y:number)=>void,laugh:()=>void){
  const s=Math.max(1,Math.round(scale*.8)),size=10*s
  type Gift={edge:Edge,x:number,y:number,v:number,age:number,button:HTMLElement}

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>santa-roam · A tiny pixel Santa for your website</title>
+    <meta
+      name="description"
+      content="Add a roaming pixel-art Santa to any website with one script tag. Try the free, open-source widget."
+    />
+    <link rel="icon" href="data:," />
+    <link
+      rel="preload"
+      href="../node_modules/@fontsource/space-grotesk/files/space-grotesk-latin-500-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../node_modules/@fontsource/press-start-2p/files/press-start-2p-latin-400-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header>
+      <nav>
+        <a class="brand" href="#"
+          ><canvas width="16" height="16"></canvas>santa-roam</a
+        >
+        <div class="links">
+          <a href="#playground">Playground</a><a href="#features">Features</a
+          ><a href="#docs">Docs</a>
+        </div>
+        <a
+          class="donate"
+          href="https://www.buymeacoffee.com/nikhilsaiankilla"
+          target="_blank"
+          rel="noopener"
+          ><svg viewBox="0 0 20 18" width="19" aria-hidden="true">
+            <path
+              fill="currentColor"
+              d="M4 0h2v3H4zm5 0h2v3H9zM1 5h17v2h2v5h-2v2h-5v2H3v-2H1zm14 2v5h2V7zM0 17h16v1H0z"
+              fill-rule="evenodd"
+            /></svg
+          >Donate</a
+        >
+      </nav>
+    </header>
+    <main>
+      <section class="hero">
+        <canvas id="world" aria-hidden="true"></canvas>
+        <div class="scene">
+          <canvas
+            id="house"
+            width="160"
+            height="124"
+            aria-hidden="true"
+          ></canvas
+          ><span data-santa-chimney></span>
+        </div>
+        <div class="wrap intro">
+          <div class="eyebrow"><i></i> FREE &amp; OPEN SOURCE</div>
+          <h1>santa<span>-roam</span></h1>
+          <p>
+            Add a tiny pixel Santa to your website.<br />One script tag. He
+            roams, hides, and drops gifts.
+          </p>
+          <div class="install">
+            <code
+              >&lt;script
+              src="https://cdn.jsdelivr.net/npm/santa-roam@1.0.0/dist/santa-roam.js"&gt;&lt;/script&gt;</code
+            ><button
+              aria-label="Copy install snippet"
+              title="Copy install snippet"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                width="22"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+              >
+                <path d="M8 8h13v13H8zM4 16H2V2h14v2" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </section>
+      <div class="wrap">
+        <section id="playground" data-santa-land>
+          <h2>
+            <svg viewBox="0 0 24 22" width="27" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M0 4h24v3H0zm0 11h24v3H0zM5 1h6v9H5zm9 11h6v9h-6z"
+              /></svg
+            >Playground
+          </h2>
+          <form>
+            <label
+              >Size <output>4×</output
+              ><input type="range" name="size" min="2" max="8" value="4"
+            /></label>
+            <label
+              >Speed <output>1×</output
+              ><input
+                type="range"
+                name="speed"
+                min=".25"
+                max="3"
+                value="1"
+                step=".25"
+            /></label>
+            <label>Sound<input name="sound" type="checkbox" /><b>Off</b></label>
+            <label
+              >Sleigh<input name="sleighInterval" type="checkbox" checked /><b
+                >On</b
+              ></label
+            >
+          </form>
+        </section>
+        <section id="features">
+          <h2>Santa in action</h2>
+          <div class="cards">
+            <article data-santa-hide>
+              <canvas width="16" height="16"></canvas>
+              <h3>Roam &amp; peek</h3>
+              <p>
+                Santa hops between headings and buttons. Watch for his hat
+                peeking over these cards.
+              </p>
+            </article>
+            <article data-santa-hide data-santa-gift>
+              <canvas width="16" height="16"></canvas>
+              <h3>Gift drops</h3>
+              <p>
+                Click a present to open a message in a burst of pixel confetti.
+              </p>
+            </article>
+            <article data-santa-hide>
+              <canvas width="16" height="16"></canvas>
+              <h3>Sleigh rides</h3>
+              <p>
+                Look up for two reindeer and a trail of sparkles every 20
+                seconds on this page.
+              </p>
+            </article>
+          </div>
+        </section>
+        <section id="docs">
+          <h2>Attribute guide</h2>
+          <p>
+            Put settings on the script tag. Add the five hooks to page elements.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th>Attribute</th>
+                <th>Default</th>
+                <th>Usage</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+      </div>
+    </main>
+    <footer class="wrap">
+      santa-roam · MIT License <a href="#">Back to top ↑</a>
+    </footer>
+    <script
+      defer
+      src="/santa-roam.js"
+      data-start="right"
+      data-sleigh-interval="20"
+      data-gift-frequency="8"
+      data-gift-message="You made the nice list!"
+    ></script>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

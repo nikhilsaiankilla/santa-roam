@@ -1,6 +1,6 @@
 import {santa,type painter} from './art'
 const deer=['..........d..d..','.........dd.dd..','..........dd....','.......dd.ddkk..','........kdddwdk.','........kdddkddr','........kdddddk.','..d.....kddkkk..','..kddddddddk....','..kdddgdddgk....','..kdddddddk.....','...ksssss k.....'.replace(' ','s')]
-const sled=['gg..............','krk...........gg','krrkkkkkkkk..kak','kraaaaaaaakkkrk.','krrrrrrrrrrrrk..','.kggggggggggk...','..kkdkkkkdkk..g.','....d....d...gg.','..gggggggggggg..']
+export const sled=['gg..............','krk...........gg','krrkkkkkkkk..kak','kraaaaaaaakkkrk.','krrrrrrrrrrrrk..','.kggggggggggk...','..kkdkkkkdkk..g.','....d....d...gg.','..gggggggggggg..']
 export function sleigh(draw:ReturnType<typeof painter>,interval:number,scale:number,laugh:()=>void){
  let clock=0,u=1,count=0,next=0
  return (dt:number,W:number,H:number,light:boolean,drop:(x:number,y:number)=>void)=>{
