@@ -14,10 +14,14 @@ const url = "http://127.0.0.1:4187";
 try {
   for (const width of [1366, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 850 } });
-    page.on("pageerror", console.error);
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(e.message));
+    page.on("console", (e) => {
+      if (e.type() === "error") errors.push(e.text());
+    });
     await page.goto(url);
     await page.evaluate(() => document.fonts.ready);
-    await page.screenshot({ path: "dist/" + width + ".png" });
+    await page.screenshot({ path: "build/" + width + ".png" });
     assert.ok(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -32,6 +36,7 @@ try {
     await page.locator("[name=sound]").check();
     await page.locator("[name=sleighInterval]").uncheck();
     await page.locator("[name=speed]").press("ArrowLeft");
+    assert.deepEqual(errors, []);
     await page.close();
   }
   const { lhr } = await lighthouse(url, {

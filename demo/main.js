@@ -16,6 +16,8 @@ document
     ),
   );
 const copy = document.querySelector(".install button");
+const snippet = document.querySelector("code");
+snippet.textContent = snippet.textContent.replace(/\s+/g, " ");
 const icon = copy.innerHTML;
 copy.onclick = async () => {
   const code = document.querySelector("code");

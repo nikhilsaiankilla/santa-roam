@@ -1,19 +1,17 @@
 {
-  "name": "santa",
-  "version": "0.1.0",
-  "private": true,
+  "name": "santa-roam",
+  "version": "1.0.0",
   "scripts": {
     "dev": "npm run build && vite demo",
     "demo": "npm run build && vite build demo",
     "build": "node build.mjs",
     "test": "node test.mjs",
-    "start": "next start",
-    "lint": "eslint"
-  },
-  "dependencies": {
-    "next": "16.5.1",
-    "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "start": "vite preview demo",
+    "lint": "eslint",
+    "prepack": "npm run build",
+    "test:demo": "npm run demo && node demo-check.mjs",
+    "test:hosts": "npm run build && next build && node hosts.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@fontsource/press-start-2p": "^5.3.1",
@@ -30,6 +28,16 @@
     "prettier": "^3.10.3",
     "tailwindcss": "4.3.3",
     "typescript": "^5",
-    "vite": "^8.4.3"
-  }
+    "vite": "^8.4.3",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "description": "A tiny pixel-art Santa that roams your website",
+  "license": "MIT",
+  "main": "dist/santa-roam.js",
+  "jsdelivr": "dist/santa-roam.js",
+  "files": [
+    "dist/santa-roam.js"
+  ]
 }
